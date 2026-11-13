@@ -37,7 +37,7 @@ We recommend using [`uv`](https://docs.astral.sh/uv/) to install FRAME, which pi
     uv sync
     ```
 
-    That creates a `.venv/` with Python 3.11+ and installs FRAME along with everything it depends on. You can use prefix commands with `uv run` (e.g. `uv run frame_tune -c parameters.yaml`).
+    That creates a `.venv/` with Python 3.12+ and installs FRAME along with everything it depends on. You can use prefix commands with `uv run` (e.g. `uv run frame_tune -c parameters.yaml`).
 
 
     To install the `frame_*` commands globally (isolated in their own environment, available on your `PATH` without having to activate a venv), use `uv tool install`:
@@ -49,20 +49,26 @@ We recommend using [`uv`](https://docs.astral.sh/uv/) to install FRAME, which pi
 ### Prefer not to use `uv`?
 
 If you'd rather not use `uv`, you can also install the dependencies declared in [pyproject.toml](pyproject.toml) directly with `pip`, e.g.,
-in a `conda` environment with Python 3.12+. If your CUDA version differs from the example below (CUDA 13.2), you may need to adjust the wheels for `torch` and `torch-scatter` manually to match your CUDA version:
+in a `conda` environment with Python 3.12+:
 
-    ```console
-    conda create -n frame python=3.13 -c conda-forge
-    conda activate frame
-    pip install torch==2.12.1+cu132 --index-url "https://download.pytorch.org/whl/cu132"
-    pip install torch_scatter==2.1.2+pt212cu132 --no-index --find-links "https://data.pyg.org/whl/torch-2.12.1+cu132.html" --only-binary=:all:
-    ```
 
-Then, from the project root, run:
+```console
+conda create -n frame python=3.13 -c conda-forge
+conda activate frame
+```
 
-    ```console
-    pip install .
-    ```
+If your CUDA version differs from the example below (CUDA 13.2), you may need to adjust the wheels for `torch` and `torch-scatter` manually to match your CUDA version:
+
+```console
+pip install torch==2.12.1+cu132 --index-url "https://download.pytorch.org/whl/cu132"
+pip install torch_scatter==2.1.2+pt212cu132 --no-index --find-links "https://data.pyg.org/whl/torch-2.12.1+cu132.html" --only-binary=:all:
+```
+
+Then, from the FRAME project root, run:
+
+```console
+pip install .
+```
 
 ## Dataset Requirements
 The CSV file used in FRAME **must** include the following columns:
