@@ -2,11 +2,32 @@
   <img height="300" src="https://raw.githubusercontent.com/4D-Lab/logos/refs/heads/main/frame.png"/>
 </p>
 
-This repository introduces **FRAME**, a framework for learning fragment-based molecular representations to enhance the interpretability of graph neural networks in drug discovery. FRAME represents chemically meaningful fragments as graph nodes and is compatible with several GNN architectures, including GCN, GAT, and AttentiveFP. It also integrates Integrated Gradients to generate more transparent and chemically grounded model explanations.
+This repository introduces **FRAME**, a framework for learning **fragment-based molecular representations** to enhance the interpretability of graph neural networks for drug discovery applications. FRAME represents chemically meaningful fragments as graph nodes and is compatible with several GNN architectures, including GCN, GAT, and AttentiveFP. It also integrates Integrated Gradients to generate more transparent and chemically grounded model explanations. FRAME also supports the conventional atom-based GNNs for easier comparison.
+
+If you want to learn more and explore whether fragment-based molecular representation is for you, we encourage you to check out our [*preprint*](https://doi.org/10.48550/ARXIV.2610.29589). 
+
+If you find FRAME useful in your work, please cite
+
+```bib
+@misc{lopes_2026_frame,
+  author = {Lopes Almeida,  Rafael and P\"{o}hner, Ina},
+  title = {Fragment-Level Graph Encoding for Interpretable Molecular Property Prediction},
+  publisher = {arXiv},
+  year = {2026},
+  doi = {10.48550/ARXIV.2610.29589}
+}
+```
+
+## Table of Contents
+
+- [Installation](#installation)
+- [How to prepare your data](#dataset-requirements)
+- [Tool configurations: Train, tune, runtime settings](#configuration)
+- [Usage examples](#usage)
 
 ## Installation
 
-FRAME is installed with [`uv`](https://docs.astral.sh/uv/), which picks the right `torch` wheels (CUDA 12.8) for you.
+We recommend using [`uv`](https://docs.astral.sh/uv/) to install FRAME, which picks the right `torch` wheels (CUDA 13.2) for you.
 
 1. Install [`uv`](https://docs.astral.sh/uv/getting-started/installation/) if you don't already have it.
 2. Clone the repo.
@@ -16,7 +37,7 @@ FRAME is installed with [`uv`](https://docs.astral.sh/uv/), which picks the righ
     uv sync
     ```
 
-    That creates a `.venv/` with Python 3.11+ and installs PocketGraph along with everything it depends on. You can use prefix commands with `uv run` (e.g. `uv run frame_tune -c parameters.yaml`).
+    That creates a `.venv/` with Python 3.11+ and installs FRAME along with everything it depends on. You can use prefix commands with `uv run` (e.g. `uv run frame_tune -c parameters.yaml`).
 
 
     To install the `frame_*` commands globally (isolated in their own environment, available on your `PATH` without having to activate a venv), use `uv tool install`:
@@ -25,7 +46,23 @@ FRAME is installed with [`uv`](https://docs.astral.sh/uv/), which picks the righ
     uv tool install .
     ```
 
-If you'd rather not use `uv`, you can install the dependencies declared in [pyproject.toml](pyproject.toml) directly with `pip` in a Python 3.11+ environment.
+### Prefer not to use `uv`?
+
+If you'd rather not use `uv`, you can also install the dependencies declared in [pyproject.toml](pyproject.toml) directly with `pip`, e.g.,
+in a `conda` environment with Python 3.12+. If your CUDA version differs from the example below (CUDA 13.2), you may need to adjust the wheels for `torch` and `torch-scatter` manually to match your CUDA version:
+
+    ```console
+    conda create -n frame python=3.13 -c conda-forge
+    conda activate frame
+    pip install torch==2.12.1+cu132 --index-url "https://download.pytorch.org/whl/cu132"
+    pip install torch_scatter==2.1.2+pt212cu132 --no-index --find-links "https://data.pyg.org/whl/torch-2.12.1+cu132.html" --only-binary=:all:
+    ```
+
+Then, from the project root, run:
+
+    ```console
+    pip install .
+    ```
 
 ## Dataset Requirements
 The CSV file used in FRAME **must** include the following columns:
