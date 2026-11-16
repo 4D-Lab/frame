@@ -8,7 +8,7 @@ version = "0.4.3"
 requires-python = ">=3.12"
 authors = [{name = "Rafael Lopes", email = "rafael.lopes@uef.fi"}]
 maintainers = [{name = "Rafael Lopes", email = "rafael.lopes@uef.fi"},
-               {name = "Ina Poehner", email = ina.pohner@uef.fi"}]
+               {name = "Ina Poehner", email = "ina.pohner@uef.fi"}]
 readme = "README.md"
 description = ""
 dependencies = ["torch==2.12.1",
@@ -23,8 +23,7 @@ dependencies = ["torch==2.12.1",
                 "scikit-learn==1.9.0",
                 "scipy==1.18.0",
                 "svgutils==0.3.4",
-                "torch-geometric==2.8.0",
-                "torch-scatter==2.1.2+pt212cu132"]
+                "torch-geometric==2.8.0"]
 
 [project.scripts]
 frame_tune = "frame.tune:main"
