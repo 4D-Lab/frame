@@ -2,40 +2,41 @@ import uuid
 import argparse
 from pathlib import Path
 
-import yaml
 import torch
 import joblib
 from tqdm import tqdm
 from sklearn import metrics
 
-from frame.source import models, train
+from frame.source import models, train, utils
 from torch_geometric.loader import DataLoader
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def main():
-    args_parser = argparse.ArgumentParser()
-    args_parser.add_argument("-c", "--config", dest="config", required=True)
-    args = args_parser.parse_args()
-    with open(args.config) as stream:
-        params = yaml.safe_load(stream)
+def main(config):
+    """Evaluate a trained checkpoint on the test split.
 
-    config = params["Data"]
+    Args:
+        config: Path to a YAML parameters file, or a parameters dict
+            (e.g. built in a notebook).
+    """
+    params = utils.load_params(config)
+
+    data_cfg = params["Data"]
     tune = models.tune_fixed(params)
 
-    path_checkpoint = config["path_checkpoint"]
-    model_name = config.get("model", "gat").lower()
-    batch_size = config.get("batch_size", 64)
-    task = config.get("task", "classification").lower()
+    path_checkpoint = data_cfg["path_checkpoint"]
+    model_name = data_cfg.get("model", "gat").lower()
+    batch_size = data_cfg.get("batch_size", 64)
+    task = data_cfg.get("task", "classification").lower()
 
     # * Initialize
-    name = config["name"]
+    name = data_cfg["name"]
     if name.lower() == "none":
         name = str(uuid.uuid4()).split("-")[0]
-        config["name"] = name
+        data_cfg["name"] = name
 
     # * Load dataset
-    path_joblib = Path(config["path_joblib"])
+    path_joblib = Path(data_cfg["path_joblib"])
     data = joblib.load(path_joblib)
     dataset = data["dataset"]
     tune["feat_size"] = data["metadata"]["feat_size"]
@@ -122,3 +123,12 @@ def main():
               f"\n{'Roy Criteria:':<19}{round(roy_c, 3)}"
               f"\n{'Roy C. Inverse:':<19}{round(roy_c_inv, 3)}"
               f"\n{'Delta:':<19}{round(delta, 3)}\n")
+
+
+def cli():
+    """Command-line entry point for ``frame_eval``."""
+    args_parser = argparse.ArgumentParser()
+    args_parser.add_argument("-c", "--config", dest="config", required=True)
+    args = args_parser.parse_args()
+
+    main(args.config)

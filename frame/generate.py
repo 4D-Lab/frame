@@ -5,12 +5,11 @@ import shutil
 import argparse
 from pathlib import Path
 
-import yaml
 import torch
 import joblib
 import numpy as np
 
-from frame.source import datasets
+from frame.source import datasets, utils
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -85,12 +84,14 @@ def _degree_histogram(dataset, max_bins: int = 512):
     return deg
 
 
-def main():
-    args_parser = argparse.ArgumentParser()
-    args_parser.add_argument("-c", "--config", dest="config", required=True)
-    args = args_parser.parse_args()
-    with open(args.config) as stream:
-        params = yaml.safe_load(stream)
+def main(config):
+    """Build a graph dataset from a CSV and dump it to joblib.
+
+    Args:
+        config: Path to a YAML parameters file, or a parameters dict
+            (e.g. built in a notebook).
+    """
+    params = utils.load_params(config)
 
     # Get params
     name = params["Data"].get("name", None)
@@ -139,3 +140,12 @@ def main():
 
     if os.path.isdir(cwd / "???"):
         shutil.rmtree(cwd / "???")
+
+
+def cli():
+    """Command-line entry point for ``frame_gen``."""
+    args_parser = argparse.ArgumentParser()
+    args_parser.add_argument("-c", "--config", dest="config", required=True)
+    args = args_parser.parse_args()
+
+    main(args.config)

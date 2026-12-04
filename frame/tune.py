@@ -5,7 +5,6 @@ import shutil
 import argparse
 from pathlib import Path
 
-import yaml
 import torch
 import joblib
 import optuna
@@ -178,12 +177,14 @@ def get_dataframe(study, task):
     return df
 
 
-def main():
-    args_parser = argparse.ArgumentParser()
-    args_parser.add_argument("-c", "--config", dest="config", required=True)
-    args = args_parser.parse_args()
-    with open(args.config) as stream:
-        params = yaml.safe_load(stream)
+def main(config):
+    """Run an Optuna hyperparameter search.
+
+    Args:
+        config: Path to a YAML parameters file, or a parameters dict
+            (e.g. built in a notebook).
+    """
+    params = utils.load_params(config)
 
     # * Initialize
     task = params["Data"]["task"]
@@ -246,3 +247,12 @@ def main():
 
     fig.write_html(project_dir / f"{name}.html", include_plotlyjs="cdn",
                    config={"displaylogo": False})
+
+
+def cli():
+    """Command-line entry point for ``frame_tune``."""
+    args_parser = argparse.ArgumentParser()
+    args_parser.add_argument("-c", "--config", dest="config", required=True)
+    args = args_parser.parse_args()
+
+    main(args.config)
