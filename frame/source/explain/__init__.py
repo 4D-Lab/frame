@@ -31,6 +31,18 @@ V1 = ["atom_C", "atom_N", "atom_O", "atom_F", "atom_P",
       "chirality_R", "chirality_S"]
 
 
+def _format_real(data, label_pred):
+    """Format the true label for predictions.csv.
+
+    An empty ``label_pred`` marks a regression run, so the label is
+    written as a float. Classification labels are written as integers.
+    """
+    value = float(data.y.reshape(-1)[0].item())
+    if isinstance(label_pred, str) and label_pred == "":
+        return f"{value:.3f}"
+    return str(int(value))
+
+
 class MolExplain:
     """Driver for per-molecule explanation artefacts and metrics.
 
@@ -68,10 +80,11 @@ class MolExplain:
     def _init_predictions_file(self):
         """Write the predictions CSV header (overwriting any prior file)."""
         if self.loader == "default":
-            header = "id,smiles,real,pred_label,pred,fragment\n"
+            header = "id,smiles,real,pred_label,pred\n"
         else:
             labels = ",".join(V1)
-            header = "id,smiles,real,pred_label,pred," + labels + "\n"
+            header = ("id,smiles,real,pred_label,pred,fragment,"
+                      + labels + "\n")
         with open(self.out / "predictions.csv", "w") as f:
             f.write(header)
 
@@ -142,9 +155,9 @@ class MolExplain:
         masks = [mask[batch == b] for b in batch_num]
         for idx in range(len(masks)):
             data = graphs[idx]
-            real_label = int(data.y.cpu().numpy()[0])
             label_pred = (pred_lbl[idx].numpy()[0]
                           if pred_lbl[idx] is not None else "")
+            real_label = _format_real(data, label_pred)
             text = (f"{data.idx},{data.smiles},{real_label},"
                     f"{label_pred},{pred[idx]:.3f}\n")
             with open(self.out / "predictions.csv", "a") as f:
@@ -166,7 +179,7 @@ class MolExplain:
     def _write_fragment_row(self, data, mask_2d, fragments, pred_val,
                             label_pred):
         """Append one row per fragment to predictions.csv."""
-        real_label = int(data.y.cpu().numpy()[0])
+        real_label = _format_real(data, label_pred)
         mask_list = [[f"{m:.3f}" for m in row] for row in mask_2d]
         text = []
         for row, frag in zip(mask_list, fragments):

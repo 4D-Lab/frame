@@ -5,13 +5,12 @@ import shutil
 import argparse
 from pathlib import Path
 
-import yaml
 import torch
 import joblib
 import numpy as np
 from torch_geometric.loader import DataLoader
 
-from frame.source import models
+from frame.source import models, utils
 from frame.source.train import runner
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -115,12 +114,14 @@ def run(params, dataset):
     _write_timing(per_seed_timing, project_dir)
 
 
-def main():
-    args_parser = argparse.ArgumentParser()
-    args_parser.add_argument("-c", "--config", dest="config", required=True)
-    args = args_parser.parse_args()
-    with open(args.config) as stream:
-        params = yaml.safe_load(stream)
+def main(config):
+    """Train one model per seed and save the best checkpoint.
+
+    Args:
+        config: Path to a YAML parameters file, or a parameters dict
+            (e.g. built in a notebook).
+    """
+    params = utils.load_params(config)
 
     # * Initialize
     name = params["Data"]["name"]
@@ -148,3 +149,12 @@ def main():
 
     # * Run
     run(params, dataset)
+
+
+def cli():
+    """Command-line entry point for ``frame_train``."""
+    args_parser = argparse.ArgumentParser()
+    args_parser.add_argument("-c", "--config", dest="config", required=True)
+    args = args_parser.parse_args()
+
+    main(args.config)
