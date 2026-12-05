@@ -54,7 +54,7 @@ class MolecularDataset(InMemoryDataset):
         col_set = cols.index("set")
         col_id = cols.index("id")
 
-        dataset = dataset[1:-1]
+        dataset = dataset[1:]
 
         # * Iterate
         data_list = []

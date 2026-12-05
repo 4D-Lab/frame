@@ -218,7 +218,7 @@ def main(config):
     storage = optuna.storages.RDBStorage(url=url_db)
     study = optuna.create_study(study_name=name, direction="maximize",
                                 storage=storage, load_if_exists=True)
-    while len(study.trials) <= trials:
+    while len(study.trials) < trials:
         study.optimize(lambda trial: objective(trial, params, dataset),
                        n_trials=1)
 

@@ -71,7 +71,7 @@ class DecomposeDataset(InMemoryDataset):
         col_set = cols.index("set")
         col_id = cols.index("id")
 
-        dataset = dataset[1:-1]
+        dataset = dataset[1:]
         self.n_total = len(dataset)
 
         # * Iterate
