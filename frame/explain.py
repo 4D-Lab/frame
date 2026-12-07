@@ -53,9 +53,23 @@ def _build_algorithm(algorithm: str, epochs: int):
     return GNNExplainer(epochs=epochs)
 
 
+def _explainer_mode(algorithm: str, task: str):
+    """Return the PyG model mode for an algorithm and task.
+
+    The classifier has a single logit output. GNNExplainer must use
+    binary mode, because cross-entropy over one column is always zero
+    and would leave its masks without a gradient. Integrated Gradients
+    keeps the multiclass mode, which attributes that same logit.
+    """
+    if task != "classification":
+        return "regression"
+    if algorithm == "gnnex":
+        return "binary_classification"
+    return "multiclass_classification"
+
+
 def _build_explainer(model, algorithm: str, task: str, epochs: int):
-    mode = ("multiclass_classification"
-            if task == "classification" else "regression")
+    mode = _explainer_mode(algorithm, task)
     return Explainer(model=model,
                      algorithm=_build_algorithm(algorithm, epochs),
                      explanation_type="model",
