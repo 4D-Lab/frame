@@ -72,3 +72,7 @@ venv.bak/
 !*parameters*.yaml
 !*requirements*.txt
 !README.md
+!*classification_walkthrough.ipynb
+!*regression_walkthrough.ipynb
+!*bace.csv
+!*DATA.md

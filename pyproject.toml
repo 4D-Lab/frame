@@ -14,6 +14,8 @@ description = ""
 dependencies = ["torch==2.12.1",
                 "torch-scatter==2.1.2",
                 "captum==0.9.0",
+                "ipykernel==7.4.0",
+                "ipywidgets==8.1.9",
                 "joblib==1.5.3",
                 "optuna==4.9.0",
                 "pandas==3.0.3",
@@ -26,12 +28,12 @@ dependencies = ["torch==2.12.1",
                 "torch-geometric==2.8.0"]
 
 [project.scripts]
-frame_tune = "frame.tune:main"
-frame_train = "frame.train:main"
-frame_gen = "frame.generate:main"
-frame_eval = "frame.evaluate:main"
-frame_explain = "frame.explain:main"
-frame_scaffold = "frame.scaffold_split:main"
+frame_tune = "frame.tune:cli"
+frame_train = "frame.train:cli"
+frame_gen = "frame.generate:cli"
+frame_eval = "frame.evaluate:cli"
+frame_explain = "frame.explain:cli"
+frame_scaffold = "frame.scaffold_split:cli"
 
 [dependency-groups]
 dev = ["bump-my-version==1.3.0",

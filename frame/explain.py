@@ -3,7 +3,6 @@ import uuid
 import argparse
 from pathlib import Path
 
-import yaml
 import torch
 import joblib
 from tqdm import tqdm
@@ -12,7 +11,7 @@ from torch_geometric.explain import (Explainer,
                                      GNNExplainer)
 from torch_geometric.loader import DataLoader
 
-from frame.source import explain, models
+from frame.source import explain, models, utils
 from frame.source.explain import aggregate
 from frame.source.explain import pharmacophores
 
@@ -23,6 +22,7 @@ BASELINES = ("native", "aggregated")
 
 
 def _parse_args():
+    """Parse ``frame_explain`` command-line arguments."""
     parser = argparse.ArgumentParser()
     parser.add_argument("-c", "--config", dest="config", required=True)
     parser.add_argument("--algorithm", choices=ALGORITHMS, default="ig",
@@ -53,9 +53,23 @@ def _build_algorithm(algorithm: str, epochs: int):
     return GNNExplainer(epochs=epochs)
 
 
+def _explainer_mode(algorithm: str, task: str):
+    """Return the PyG model mode for an algorithm and task.
+
+    The classifier has a single logit output. GNNExplainer must use
+    binary mode, because cross-entropy over one column is always zero
+    and would leave its masks without a gradient. Integrated Gradients
+    keeps the multiclass mode, which attributes that same logit.
+    """
+    if task != "classification":
+        return "regression"
+    if algorithm == "gnnex":
+        return "binary_classification"
+    return "multiclass_classification"
+
+
 def _build_explainer(model, algorithm: str, task: str, epochs: int):
-    mode = ("multiclass_classification"
-            if task == "classification" else "regression")
+    mode = _explainer_mode(algorithm, task)
     return Explainer(model=model,
                      algorithm=_build_algorithm(algorithm, epochs),
                      explanation_type="model",
@@ -162,68 +176,104 @@ def _run_aggregated(model, dataloader, explainer, task: str,
                                          pred_lbl, graphs)
 
 
-def main():
-    args = _parse_args()
-    with open(args.config) as stream:
-        params = yaml.safe_load(stream)
+def _validate_options(algorithm: str, baseline: str,
+                      pharmacophore: str):
+    """Raise ValueError on unknown explain options."""
+    if algorithm not in ALGORITHMS:
+        raise ValueError(f"algorithm must be one of {ALGORITHMS}, "
+                         f"got {algorithm!r}")
+    if baseline not in BASELINES:
+        raise ValueError(f"baseline must be one of {BASELINES}, "
+                         f"got {baseline!r}")
+    if (pharmacophore is not None
+            and pharmacophore not in pharmacophores.CLASSIFIERS):
+        raise ValueError("pharmacophore must be one of "
+                         f"{list(pharmacophores.CLASSIFIERS)}, "
+                         f"got {pharmacophore!r}")
 
-    config = params["Data"]
-    name = _resolve_name(config)
+
+def main(config, algorithm: str = "ig", baseline: str = "native",
+         pharmacophore: str = None, gnnex_epochs: int = 100):
+    """Compute fragment/atom attributions for a trained model.
+
+    Args:
+        config: Path to a YAML parameters file, or a parameters dict
+            (e.g. built in a notebook).
+        algorithm: Attribution algorithm, ``"ig"`` or ``"gnnex"``.
+            Defaults to ``"ig"``.
+        baseline: ``"native"`` explains the loader in metadata;
+            ``"aggregated"`` runs the atom-level model and aggregates
+            attributions per BRICS fragment. Defaults to ``"native"``.
+        pharmacophore: Case study for fragment hit rate, or None to
+            skip it. Defaults to None.
+        gnnex_epochs: Epochs for GNNExplainer mask optimisation.
+            Defaults to 100.
+
+    Raises:
+        ValueError: If an option is unknown, or the aggregated baseline
+            is requested without an atom-level dataset and
+            ``Data.path_joblib_frag``.
+    """
+    _validate_options(algorithm, baseline, pharmacophore)
+    params = utils.load_params(config)
+
+    data_cfg = params["Data"]
+    name = _resolve_name(data_cfg)
     cwd = Path(os.getcwd())
-    out_root = cwd / "output" / name / "explain" / args.algorithm
-    out_dir = out_root / args.baseline
+    out_root = cwd / "output" / name / "explain" / algorithm
+    out_dir = out_root / baseline
     os.makedirs(out_dir, exist_ok=True)
 
     tune = models.tune_fixed(params)
-    task = config.get("task", "classification").lower()
-    batch_size = int(config.get("batch_size", 64))
-    model_name = config.get("model", "gat").lower()
+    task = data_cfg.get("task", "classification").lower()
+    batch_size = int(data_cfg.get("batch_size", 64))
+    model_name = data_cfg.get("model", "gat").lower()
 
-    primary = _load_artefacts(config, "path_joblib", "path_checkpoint")
+    primary = _load_artefacts(data_cfg, "path_joblib", "path_checkpoint")
     cfg = _model_config(tune, primary["metadata"], task, params)
     model = models.select_model(model_name, cfg)
     model.load_state_dict(primary["state_dict"])
     model.eval()
 
-    explainer = _build_explainer(model, args.algorithm, task,
-                                 args.gnnex_epochs)
+    explainer = _build_explainer(model, algorithm, task,
+                                 gnnex_epochs)
     dataset = primary["dataset"]
     loader = primary["metadata"]["loader"]
     dataloader = DataLoader(dataset, batch_size=batch_size,
                             num_workers=4,
                             persistent_workers=True)
 
-    if args.baseline == "aggregated":
+    if baseline == "aggregated":
         if loader != "default":
             raise ValueError("aggregated baseline requires path_joblib to "
                              "point at the atom-level dataset (loader="
                              "default); got loader=" + loader)
-        frag_path = config.get("path_joblib_frag")
+        frag_path = data_cfg.get("path_joblib_frag")
         if frag_path is None:
             raise ValueError("aggregated baseline requires "
                              "Data.path_joblib_frag in the config.")
         frag_data = joblib.load(Path(frag_path))
         smiles_index = aggregate.build_smiles_index(frag_data["dataset"])
         mol_exp = explain.MolExplain("decompose", out_dir,
-                                     algorithm=args.algorithm)
+                                     algorithm=algorithm)
         _run_aggregated(model, dataloader, explainer, task,
                         smiles_index, mol_exp)
     else:
-        mol_exp = explain.MolExplain(loader, out_dir, args.algorithm)
+        mol_exp = explain.MolExplain(loader, out_dir, algorithm)
         _run_native(model, dataloader, explainer, task, mol_exp)
 
     classifier = None
     class_names = None
-    if args.pharmacophore is not None:
-        classifier = pharmacophores.get_classifier(args.pharmacophore)
-        class_names = pharmacophores.get_class_names(args.pharmacophore)
+    if pharmacophore is not None:
+        classifier = pharmacophores.get_classifier(pharmacophore)
+        class_names = pharmacophores.get_class_names(pharmacophore)
     mol_exp.finalize(classifier=classifier, class_names=class_names)
 
     # Cross-explainer Spearman: if the *other* algorithm has already
     # produced records under the same baseline directory, write a
     # summary JSON next to this run.
-    other = "gnnex" if args.algorithm == "ig" else "ig"
-    other_dir = cwd / "output" / name / "explain" / other / args.baseline
+    other = "gnnex" if algorithm == "ig" else "ig"
+    other_dir = cwd / "output" / name / "explain" / other / baseline
     other_records = other_dir / "records.npz"
     if other_records.exists():
         peer = _load_records_npz(other_records)
@@ -268,3 +318,11 @@ def _load_records_npz(path):
                                          if str(arch[f"top_{i}"]) != ""
                                          else None)})
     return records
+
+
+def cli():
+    """Command-line entry point for ``frame_explain``."""
+    args = _parse_args()
+
+    main(args.config, algorithm=args.algorithm, baseline=args.baseline,
+         pharmacophore=args.pharmacophore, gnnex_epochs=args.gnnex_epochs)

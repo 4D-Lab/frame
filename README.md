@@ -24,6 +24,8 @@ If you find FRAME useful in your work, please cite
 - [How to prepare your data](#dataset-requirements)
 - [Tool configurations: Train, tune, runtime settings](#configuration)
 - [Usage examples](#usage)
+- [Notebooks](#notebooks)
+- [Licence](#licence)
 
 ## Installation
 
@@ -134,3 +136,25 @@ frame_eval -c parameters.yaml
 ```bash
 frame_explain -c parameters.yaml
 ```
+
+## Notebooks
+
+Two walkthrough notebooks in [`notebooks/`](notebooks) run the whole
+pipeline end to end on a public benchmark dataset:
+
+- [`classification_walkthrough.ipynb`](notebooks/classification_walkthrough.ipynb)
+  — binary classification on BRICS fragment graphs.
+- [`regression_walkthrough.ipynb`](notebooks/regression_walkthrough.ipynb)
+  — regression on atom-level graphs.
+
+Both read `notebooks/bace.csv`, a reduced copy of the MoleculeNet BACE
+dataset. That file is third-party data, not covered by this
+repository's licence; see [`notebooks/DATA.md`](notebooks/DATA.md) for
+its origin, the changes made to it, and how to cite it.
+
+## Licence
+
+The FRAME source code is released under the MIT Licence; see
+[`LICENSE`](LICENSE). The benchmark dataset redistributed under
+[`notebooks/`](notebooks) is third-party data covered separately, as
+documented in [`notebooks/DATA.md`](notebooks/DATA.md).
