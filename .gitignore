@@ -75,3 +75,4 @@ venv.bak/
 !*classification_walkthrough.ipynb
 !*regression_walkthrough.ipynb
 !*bace.csv
+!*DATA.md
